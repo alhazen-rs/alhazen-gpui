@@ -20,6 +20,8 @@ video_view(video.clone()).size_full()
   through Windows' own decoders.
 - **On Linux with an NVIDIA GPU:** H.264, HEVC, VP8, VP9 and AV1 decode on the GPU (NVDEC), scaled
   to the size you display them at. Loaded from the driver at runtime: nothing to install.
+- **On Linux with an AMD or Intel GPU:** H.264 decodes on the GPU through VA-API, libva loaded
+  at runtime.
 - **Everything else** goes through the user's `ffmpeg`, if installed. It's found at runtime,
   never linked.
 - **Local files and HTTP(S) streaming,** with seeking.
@@ -144,6 +146,7 @@ The same as alhazen-core's, forwarded to it:
 | `ffmpeg-cli` | ✅ | The user's ffmpeg, found at runtime. |
 | `media-foundation` | ✅ | Windows' (GPU) decoders; nothing on other platforms. |
 | `nvdec` | ✅ | NVIDIA GPU decoding on Linux, loaded from the driver at runtime; nothing on other platforms. |
+| `vaapi` | ✅ | AMD and Intel GPU decoding on Linux (VA-API, H.264 so far), libva loaded at runtime; nothing on other platforms. |
 | `native-aac` | ✅ | AAC-LC, HE-AAC and HE-AACv2 in pure Rust (rusty_aac). |
 | `native-mp3` | ✅ | MP3 in pure Rust (rusty_mp3). |
 
@@ -164,8 +167,9 @@ decoder is in use. For example:
 - **Linux:** GPUI's requirements (Vulkan, `libxkbcommon`, Wayland/X11 headers) and ALSA headers
   for sound (`libasound2-dev`).
 - **Windows 10/11, macOS:** nothing else.
-- **GPU decoding on Linux:** an NVIDIA GPU with its proprietary driver (optional; without it,
-  playback uses the other decoders).
+- **GPU decoding on Linux:** an NVIDIA GPU with its proprietary driver, or an AMD or Intel GPU
+  with a VA-API driver (Mesa or `intel-media-driver`). Both are optional; without them,
+  playback uses the other decoders.
 
 ## License
 

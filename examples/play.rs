@@ -1,11 +1,13 @@
 //! Minimal player: `cargo run --release --example play -- <file-or-url>`.
 //! The controls are plain GPUI divs, meant as a copy-paste starting point.
+//!
+//! Keys: Space play/pause, ←/→ seek 5 s, ↑/↓ volume, M mute, [ / ] speed, Backspace normal speed.
 
 use std::time::Duration;
 
 use gpui::{
-    App, Application, Bounds, Context, Entity, SharedString, Window, WindowBounds, WindowOptions,
-    div, prelude::*, px, relative, rgb, size,
+    App, Application, Bounds, Context, Entity, FocusHandle, KeyDownEvent, SharedString, Window,
+    WindowBounds, WindowOptions, div, prelude::*, px, relative, rgb, size,
 };
 use alhazen_gpui::alhazen_core::hls::Variant;
 use alhazen_gpui::{PlayerConfig, PlayerEvent, PlayerState, Source, VideoPlayer, video_view};
@@ -18,10 +20,12 @@ struct PlayerWindow {
     title: Option<String>,
     /// HLS quality chosen with the Quality button: `None` is automatic.
     quality: Option<usize>,
+    /// Holds keyboard focus so the shortcuts work.
+    focus: FocusHandle,
 }
 
 impl PlayerWindow {
-    fn new(source: Source, cx: &mut Context<Self>) -> Self {
+    fn new(source: Source, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let config = PlayerConfig { autoplay: true, ..Default::default() };
         let video = cx.new(|cx| VideoPlayer::new(source, config, cx));
         cx.observe(&video, |_, _, cx| cx.notify()).detach();
@@ -35,7 +39,9 @@ impl PlayerWindow {
             _ => {}
         })
         .detach();
-        Self { video, warning: None, title: None, quality: None }
+        let focus = cx.focus_handle();
+        focus.focus(window);
+        Self { video, warning: None, title: None, quality: None, focus }
     }
 
     /// HLS: Auto → each variant → Auto.
@@ -55,6 +61,30 @@ impl PlayerWindow {
 
     fn change_volume(&mut self, delta: f32, cx: &mut Context<Self>) {
         self.video.update(cx, |v, cx| v.set_volume(v.volume() + delta, cx));
+    }
+
+    /// Steps of 0.25×, within the player's 0.25–4.0.
+    fn change_speed(&mut self, delta: f64, cx: &mut Context<Self>) {
+        self.video.update(cx, |v, cx| v.set_speed(v.speed() + delta, cx));
+    }
+
+    fn on_key(&mut self, event: &KeyDownEvent, cx: &mut Context<Self>) {
+        let k = &event.keystroke;
+        if k.modifiers.control || k.modifiers.alt || k.modifiers.platform {
+            return;
+        }
+        match k.key.as_str() {
+            "space" if !event.is_held => self.video.update(cx, |v, cx| v.toggle(cx)),
+            "left" => self.skip(-5, cx),
+            "right" => self.skip(5, cx),
+            "up" => self.change_volume(0.1, cx),
+            "down" => self.change_volume(-0.1, cx),
+            "m" if !event.is_held => self.video.update(cx, |v, cx| v.set_muted(!v.is_muted(), cx)),
+            "[" => self.change_speed(-0.25, cx),
+            "]" => self.change_speed(0.25, cx),
+            "backspace" => self.video.update(cx, |v, cx| v.set_speed(1.0, cx)),
+            _ => {}
+        }
     }
 
     fn skip(&mut self, delta: i64, cx: &mut Context<Self>) {
@@ -108,6 +138,7 @@ impl Render for PlayerWindow {
         let play_label = if v.is_playing() { "Pause" } else { "Play" };
         let mute_label = if v.is_muted() { "Unmute" } else { "Mute" };
         let volume = format!("Vol {:.0}%", v.volume() * 100.0);
+        let speed = format!("{:.2}×", v.speed());
         let audio_only = !v.has_video() && v.has_audio();
         // HLS: "Auto (640×360)" or the chosen variant's size.
         let variants = v.variants();
@@ -120,6 +151,8 @@ impl Render for PlayerWindow {
         });
 
         div()
+            .track_focus(&self.focus)
+            .on_key_down(cx.listener(|this, event: &KeyDownEvent, _, cx| this.on_key(event, cx)))
             .size_full()
             .flex()
             .flex_col()
@@ -166,6 +199,9 @@ impl Render for PlayerWindow {
                     .child(button("vol-down", "Vol -").on_click(cx.listener(|this, _, _, cx| this.change_volume(-0.1, cx))))
                     .child(button("vol-up", "Vol +").on_click(cx.listener(|this, _, _, cx| this.change_volume(0.1, cx))))
                     .child(volume)
+                    .child(button("slower", "Slower").on_click(cx.listener(|this, _, _, cx| this.change_speed(-0.25, cx))))
+                    .child(speed)
+                    .child(button("faster", "Faster").on_click(cx.listener(|this, _, _, cx| this.change_speed(0.25, cx))))
                     .children(quality.map(|q| {
                         button("quality", q).on_click(cx.listener(|this, _, _, cx| this.next_quality(cx)))
                     }))
@@ -189,7 +225,7 @@ fn main() {
         let bounds = Bounds::centered(None, size(px(960.), px(600.)), cx);
         cx.open_window(
             WindowOptions { window_bounds: Some(WindowBounds::Windowed(bounds)), ..Default::default() },
-            |_, cx| cx.new(|cx| PlayerWindow::new(source, cx)),
+            |window, cx| cx.new(|cx| PlayerWindow::new(source, window, cx)),
         )
         .unwrap();
         cx.activate(true);

@@ -95,8 +95,7 @@ impl Element for VideoView {
             let _ = window.drop_image(old);
         }
         if let Some(image) = image {
-            let fit = self.object_fit.get_bounds(bounds, image.size(0));
-            let _ = window.paint_image(fit, Corners::default(), image, 0, false);
+            crate::edge::paint(window, bounds, &self.object_fit, image);
         } else if !self.player.read(cx).has_video()
             && let Some(cover) = self.player.read(cx).cover()
         {

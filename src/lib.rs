@@ -1,6 +1,7 @@
 //! GPUI integration for `alhazen-core`: a `VideoPlayer` entity and a `video_view` element.
 
 mod cover;
+mod edge;
 mod element;
 mod player;
 

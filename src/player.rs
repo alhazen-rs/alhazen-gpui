@@ -74,6 +74,8 @@ pub struct VideoPlayer {
     /// Volume settings, kept here so they apply even before the player has opened.
     volume: f32,
     muted: bool,
+    /// Playback speed, kept here like the volume.
+    speed: f64,
     /// Tags of the open media.
     metadata: Option<Metadata>,
     /// The cover art, decoded (BGRA, like video frames) once the media has opened.
@@ -113,6 +115,7 @@ impl VideoPlayer {
                             let events = player.events();
                             player.set_volume(this.volume);
                             player.set_muted(this.muted);
+                            player.set_speed(this.speed);
                             this.state = player.state();
                             let metadata = player.metadata();
                             if let Some(picture) = metadata.as_ref().and_then(|m| m.cover.clone()) {
@@ -175,6 +178,7 @@ impl VideoPlayer {
             output_size: None,
             volume: 1.0,
             muted: false,
+            speed: 1.0,
             metadata: None,
             cover: None,
             _tasks: vec![open],
@@ -234,8 +238,20 @@ impl VideoPlayer {
         self.muted
     }
 
-    /// The underlying `alhazen_core::Player` once opened (`None` while loading or after an open
-    /// error), for anything this entity does not wrap.
+    /// Playback speed, clamped to 0.25..=4.0 (1.0 is normal; NaN resets to 1.0). Audio keeps its
+    /// pitch and video stays in sync; see `alhazen_core::Player::set_speed`.
+    pub fn set_speed(&mut self, speed: f64, cx: &mut Context<Self>) {
+        self.speed = if speed.is_finite() { speed.clamp(0.25, 4.0) } else { 1.0 };
+        if let Some(p) = &self.player {
+            p.set_speed(self.speed);
+        }
+        cx.notify();
+    }
+
+    pub fn speed(&self) -> f64 {
+        self.speed
+    }
+
     /// Tags of the open media (title, artist, album, …), when it has any.
     pub fn metadata(&self) -> Option<Metadata> {
         self.metadata.clone()
@@ -246,6 +262,8 @@ impl VideoPlayer {
         self.cover.clone()
     }
 
+    /// The underlying `alhazen_core::Player` once opened (`None` while loading or after an open
+    /// error), for anything this entity does not wrap.
     pub fn player(&self) -> Option<&Arc<Player>> {
         self.player.as_ref()
     }
@@ -348,7 +366,7 @@ impl VideoPlayer {
         {
             return (Some(image.clone()), Vec::new(), false);
         }
-        let Some(buffer) = image::RgbaImage::from_raw(width, height, bgra.to_vec()) else {
+        let Some(buffer) = crate::edge::bordered(width, height, &bgra) else {
             return (current(), Vec::new(), false);
         };
         self.image_pts = Some(pts);

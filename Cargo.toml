@@ -40,7 +40,7 @@ nvdec = ["alhazen-core/nvdec"]
 vaapi = ["alhazen-core/vaapi"]
 
 [dependencies]
-alhazen-core = { version = "0.7.2", default-features = false }
+alhazen-core = { version = "0.7.3", default-features = false }
 gpui = "0.2.2"
 # Must match the `image` major version gpui uses (RenderImage is built from image::Frame).
 image = { version = "0.25.1", default-features = false, features = ["png", "jpeg"] }

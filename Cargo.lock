@@ -53,9 +53,9 @@ dependencies = [
 
 [[package]]
 name = "alhazen-core"
-version = "0.7.2"
+version = "0.7.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "eb0dafe310f7129584cc8dfc6df9754d2ba439ed2aab8449f7c42e32c00e9539"
+checksum = "5ffd22736fe6a91123fca0631cf800cb934499b7e6b19938790640786727d7ed"
 dependencies = [
  "aes",
  "cbc",

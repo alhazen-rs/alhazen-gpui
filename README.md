@@ -20,8 +20,10 @@ video_view(video.clone()).size_full()
   through Windows' own decoders.
 - **On Linux with an NVIDIA GPU:** H.264, HEVC, VP8, VP9 and AV1 decode on the GPU (NVDEC), scaled
   to the size you display them at. Loaded from the driver at runtime: nothing to install.
-- **On Linux with an AMD or Intel GPU:** H.264 decodes on the GPU through VA-API, libva loaded
-  at runtime.
+- **On Linux with an AMD or Intel GPU:** H.264, VP9 (8- and 10-bit) and VP8 decode on the GPU
+  through VA-API, libva loaded at runtime.
+- **External subtitles:** `.srt` files in any encoding (UTF-8, UTF-16, Windows-1256 and other
+  legacy ones), through `alhazen_core::subtitle`.
 - **Everything else** goes through the user's `ffmpeg`, if installed. It's found at runtime,
   never linked.
 - **Local files and HTTP(S) streaming,** with seeking.
@@ -35,7 +37,7 @@ video_view(video.clone()).size_full()
 ```toml
 [dependencies]
 gpui = "0.2.2"
-alhazen-gpui = "0.7"
+alhazen-gpui = "0.8"
 
 # Decoding unoptimized is many times slower than real time: optimize the decoders even in
 # debug builds.
@@ -146,7 +148,7 @@ The same as alhazen-core's, forwarded to it:
 | `ffmpeg-cli` | ✅ | The user's ffmpeg, found at runtime. |
 | `media-foundation` | ✅ | Windows' (GPU) decoders; nothing on other platforms. |
 | `nvdec` | ✅ | NVIDIA GPU decoding on Linux, loaded from the driver at runtime; nothing on other platforms. |
-| `vaapi` | ✅ | AMD and Intel GPU decoding on Linux (VA-API, H.264 so far), libva loaded at runtime; nothing on other platforms. |
+| `vaapi` | ✅ | AMD and Intel GPU decoding on Linux (VA-API: H.264, VP9, VP8), libva loaded at runtime; nothing on other platforms. |
 | `native-aac` | ✅ | AAC-LC, HE-AAC and HE-AACv2 in pure Rust (rusty_aac). |
 | `native-mp3` | ✅ | MP3 in pure Rust (rusty_mp3). |
 
